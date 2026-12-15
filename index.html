@@ -1341,10 +1341,41 @@ async function mgBackground(){if(mgSyncing)return;mgSyncing=true;mgRender();try{
 window.addEventListener('storage',e=>{if(e.key===mgKey&&e.newValue!==mgToken){mgToken=e.newValue||'';mgData=null;mgVerified=false;mgEditing=null;mgOpen.clear();mgAdminOpen=false;location.reload();}});
 function mgRender(){mgRoot.classList.toggle('mg-authenticated',!!mgData);mgRoot.replaceChildren();mgEl('h2','Agenda dos meus microgrupos',mgRoot);const status=mgEl('p','',mgRoot,'mg-status');status.id='mg-status';status.setAttribute('role','status');if(mgSyncing){const indicator=mgEl('p','Atualizando sua agenda…',mgRoot,'mg-syncing');indicator.id='mg-sync';indicator.setAttribute('role','status');}if(!mgData){if(mgToken){mgBtn(mgRoot,'Carregar minha agenda',()=>mgRun(mgRefresh));mgBtn(mgRoot,'🫂 Trocar de pessoa',()=>mgRun(async()=>{await mgCall('encerrarSessao');mgStore('');mgEmail='';mgRender();}));return;}mgEl('p','Identifique-se para consultar seus encontros. A biblioteca continua disponível abaixo.',mgRoot);const email=mgEl('input',null,mgRoot);email.type='email';email.placeholder='Seu e-mail cadastrado';email.value=mgEmail;mgBtn(mgRoot,'Enviar código',()=>mgRun(async()=>{if(!email.checkValidity()||!email.value.trim())throw Error('Informe um e-mail válido.');mgEmail=email.value.trim();await mgCall('solicitarCodigo',{email:mgEmail});mgStatus('Se o e-mail estiver cadastrado, você receberá um código.');}));const code=mgEl('input',null,mgRoot);code.placeholder='Código de seis dígitos';code.inputMode='numeric';code.maxLength=6;code.autocomplete='one-time-code';mgBtn(mgRoot,'Entrar',()=>mgRun(async()=>{if(!mgEmail||!/^\d{6}$/.test(code.value.trim()))throw Error('Solicite e informe o código.');const j=await mgCall('validarCodigo',{email:mgEmail,codigo:code.value.trim()});mgStore(j.token);await mgRefresh();}));return;}
 mgEl('p','Olá, '+mgData.nome.split(' ')[0]+'! 👋 Você participa de '+mgData.grupos.filter(g=>g.pessoal!==false).length+' microgrupo(s).',mgRoot);mgBtn(mgRoot,'🫂 Trocar de pessoa',()=>mgRun(async()=>{await mgCall('encerrarSessao');mgStore('');mgData=null;mgEmail='';mgEditing=null;mgOpen.clear();mgAdminOpen=false;mgRender();}));mgBtn(mgRoot,'🔄 Atualizar agenda',()=>{if(mgSyncing)return;return mgRun(async()=>{if(mgEditing&&!confirm('Descartar alterações não salvas?'))return;mgEditing=null;await mgRefresh();});});
-const pessoais=mgData.grupos.filter(g=>g.pessoal!==false);const outros=mgData.grupos.filter(g=>g.pessoal===false);const renderGrupo=(g,parent)=>{const d=mgEl('details',null,parent,'mg-group');d.open=mgOpen.has(g.nome);d.ontoggle=()=>{if(d.open)mgOpen.add(g.nome);else mgOpen.delete(g.nome);};const next=g.encontros.find(e=>!e.realizado);const curso=mgData.cursos.find(c=>String(c.aba).trim()===String(g.cursoPrincipal??g.encontros[0]?.curso??'').trim());const summary=mgEl('summary',null,d,'mg-summary');const emblem=mgEl('img',null,summary,'mg-group-icon');emblem.src='https://cdn.pixabay.com/photo/2016/11/14/17/39/group-1824145_1280.png';emblem.alt='';const info=mgEl('div',null,summary,'mg-summary-info');mgEl('strong',g.nome,info,'mg-group-title');mgEl('span','👤 '+(g.papel||(g.podeEditar?'Discipulador':'Participante')),info,'mg-summary-line');mgEl('span','📖 '+(curso?.titulo||(g.encontros.length?'Curso programado':'Sem programação')),info,'mg-summary-line');if(next)mgEl('span','🗓️ '+mgDate(next.data)+mgHorario93(next),info,'mg-summary-line');mgEl('p','Participantes:',d,'mg-participants-title');const ul=mgEl('ul',null,d,'mg-members');g.participantes.forEach(n=>mgEl('li','✅ '+mgNome94(n),ul));mgRotina(d,g);const heading=mgEl('div',null,d,'mg-program-heading');mgEl('h3','Programação',heading);if(g.podeEditar&&mgVerified)mgBtn(heading,'⚙️ Editar programação',()=>{if(mgEditing&&!confirm('Descartar alterações não salvas?'))return;mgEditing=g.nome;mgRender();});if(!mgEditing && mgVerified && g.podeEditar && g.exclusaoEmLote && g.encontros.some(e=>e.id&&!e.realizado&&!e.arquivado)){
+const pessoais=mgData.grupos.filter(g=>g.pessoal!==false);const outros=mgData.grupos.filter(g=>g.pessoal===false);const renderGrupo=(g,parent)=>{const d=mgEl('details',null,parent,'mg-group');d.open=mgOpen.has(g.nome);d.ontoggle=()=>{if(d.open)mgOpen.add(g.nome);else mgOpen.delete(g.nome);};const next=g.encontros.find(e=>!e.realizado);const curso=mgData.cursos.find(c=>String(c.aba).trim()===String(g.cursoPrincipal??g.encontros[0]?.curso??'').trim());const summary=mgEl('summary',null,d,'mg-summary');const emblem=mgEl('img',null,summary,'mg-group-icon');emblem.src='https://cdn.pixabay.com/photo/2016/11/14/17/39/group-1824145_1280.png';emblem.alt='';const info=mgEl('div',null,summary,'mg-summary-info');mgEl('strong',g.nome,info,'mg-group-title');mgEl('span','👤 '+(g.papel||(g.podeEditar?'Discipulador':'Participante')),info,'mg-summary-line');mgEl('span','📖 '+(curso?.titulo||(g.encontros.length?'Curso programado':'Sem programação')),info,'mg-summary-line');if(next)mgEl('span','🗓️ '+mgDate(next.data)+mgHorario93(next),info,'mg-summary-line');mgEl('p','Participantes:',d,'mg-participants-title');const ul=mgEl('ul',null,d,'mg-members');g.participantes.forEach(n=>mgEl('li','✅ '+mgNome94(n),ul));mgRotina(d,g);const heading=mgEl('div',null,d,'mg-program-heading');mgEl('h3','Programação',heading);if(g.podeEditar&&mgVerified)mgBtn(heading,'⚙️ Editar programação',()=>{if(mgEditing&&!confirm('Descartar alterações não salvas?'))return;mgEditing=g.nome;mgRender();});if(!mgEditing && mgVerified && g.podeEditar && g.concluirModulo && g.encontros.length){
+  mgBtn(heading,'Concluir módulo',()=>mgConcluirModulo(g,curso));
+}
+if(!mgEditing && mgVerified && g.podeEditar && g.exclusaoEmLote && g.encontros.some(e=>e.id&&!e.realizado&&!e.arquivado)){
   mgBtn(heading,'Excluir estudos',()=>mgExcluirEstudos(g)).classList.add('mg-danger');
 }
 if(mgEditing===g.nome){mgEditor(d,g);return;}if(!g.encontros.length)mgEl('p','Nenhum encontro programado.',d);for(const e of g.encontros)mgEncounter(d,g,e,false,e===next);if(g.historico.length){const h=mgEl('details',null,d);mgEl('summary','Histórico de programações',h);for(const e of g.historico)mgEncounter(h,g,e,true,false);}}; pessoais.forEach(g=>renderGrupo(g,mgRoot));if(mgData.mestre&&mgVerified){const admin=mgEl('details',null,mgRoot,'mg-admin');admin.open=mgAdminOpen||!pessoais.length;admin.ontoggle=()=>{mgAdminOpen=admin.open;};mgEl('summary','⚙️ Gerenciar outros Microgrupos',admin);outros.forEach(g=>renderGrupo(g,admin));}}
+function mgConcluirModulo(g,curso){
+  if(mgBusy||mgEditing||!mgVerified||!g.podeEditar||!g.concluirModulo||!mgData.grupos.includes(g)||!g.encontros.length)return;
+  const pendentes=g.encontros.filter(e=>!e.realizado);
+  const assessorias=g.encontros.filter(e=>e.conteudo==='ASSESSORIA').length;
+  const avulsos=g.encontros.filter(e=>g.cursoPrincipal&&String(e.curso)!==String(g.cursoPrincipal)).length;
+  const texto=[
+    'Concluir módulo de '+g.nome+'?',
+    curso?.titulo||'Programação atual',
+    '',
+    'Toda a programação irá para o histórico ('+g.encontros.length+' encontros, incluindo '+assessorias+' de assessoria).',
+    avulsos?'Também serão concluídos os encontros de outros cursos nesta grade ('+avulsos+').':'',
+    pendentes.length?'Os encontros pendentes ('+pendentes.length+') serão marcados como realizados, inclusive os futuros. As datas programadas serão preservadas.':'As realizações já registradas serão preservadas.',
+    'Os próximos eventos desta programação sairão do Google Agenda. A grade ficará livre para um novo módulo.'
+  ].join('\n');
+  if(!confirm(texto))return;
+  return mgRun(async()=>{
+    const res=await mgCall('concluirModulo',{microgrupo:g.nome,versao:g.versao,total:g.encontros.length});
+    mgClearCache();
+    mgOpen.add(g.nome);
+    mgVerified=false;
+    mgData=null;
+    mgRender();
+    try{await mgRefresh();}
+    catch(err){throw Error('Módulo concluído. Recarregue a agenda para consultar o histórico. '+err.message);}
+    if(res.concluidos!==g.encontros.length)throw Error('Confira o histórico atualizado do grupo.');
+    mgStatus('Módulo concluído. Use Editar programação para iniciar o próximo.');
+  },'Concluindo módulo…');
+}
 function mgExcluirEstudos(g){
   if(mgBusy || !mgVerified || !g.podeEditar || !g.exclusaoEmLote || mgEditing)return;
   const pendentes=g.encontros.filter(e=>e.id && !e.realizado && !e.arquivado);
@@ -1354,18 +1385,24 @@ function mgExcluirEstudos(g){
   modal.onclose=()=>modal.remove();
   mgEl('h3','Excluir estudos · '+g.nome,modal).id='mg-delete-title';
   mgEl('p','Selecione os encontros pendentes que deseja retirar da programação. Eles ficarão no histórico. O conteúdo original e as demais datas serão mantidos.',modal);
+  const checks=[];
+  const toggle=mgBtn(modal,'Selecionar todos',()=>{
+    const marcar=selected.size!==pendentes.length;
+    for(const check of checks){check.checked=marcar;check.onchange();}
+  });
   const list=mgEl('div',null,modal,'mg-delete-list');
   const selected=new Set();
   for(const e of pendentes){
     const row=mgEl('label',null,list);
     const check=mgEl('input',null,row);
-    check.type='checkbox';
+    check.type='checkbox';checks.push(check);
     const info=mgEl('span',null,row);
     mgEl('strong',mgDate(e.data)+mgHorario93(e),info);
     mgEl('span',e.titulo,info);
     mgEl('small',mgNome94(e.facilitador),info);
     check.onchange=()=>{
       if(check.checked)selected.add(e.id);else selected.delete(e.id);
+      toggle.textContent=selected.size===pendentes.length?'Desmarcar todos':'Selecionar todos';
       remove.disabled=!selected.size;
       remove.textContent='Excluir selecionados ('+selected.size+')';
     };

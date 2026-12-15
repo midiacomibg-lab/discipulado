@@ -793,6 +793,19 @@
 /* Hierarquia visual v9.2 — somente apresentação da agenda */
 .mg-group > .mg-summary{align-items:start;grid-template-columns:4.5em minmax(0,1fr) auto;gap:10px;padding:4px 0}.mg-group-title{display:block;font-size:1.65rem;font-weight:800;line-height:1.15;letter-spacing:-.035em;margin-bottom:5px}.mg-summary-info .mg-summary-line{font-size:.9rem;font-weight:400!important;line-height:1.45;margin:2px 0}.mg-group[open] > .mg-summary{border-bottom:1px solid #dce2e8;padding-bottom:14px;margin-bottom:12px}.mg-panel .mg-participants-title{font-size:1rem;font-weight:700;margin:0 0 5px}.mg-members{margin:4px 0 14px}.mg-routine:not(.mg-routine-editing){display:flex;align-items:center;gap:8px;background:#f1f4f6;padding:10px}.mg-routine-overview{display:flex;align-items:center;flex:1;min-width:0;gap:9px;font-size:.82rem}.mg-routine-when{display:grid;gap:3px;flex-shrink:0}.mg-routine-frequency{border-left:1px solid #c5cfd8;padding-left:9px;line-height:1.35;overflow-wrap:anywhere}.mg-routine:not(.mg-routine-editing)>.mg-btn{margin:0;flex-shrink:0;padding:8px;background:white;color:#0B223B;border:1px solid #b8c4cf;font-size:.78rem}.mg-program-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 6px}.mg-program-heading h3{font-size:1.12rem;font-weight:800;text-transform:uppercase;letter-spacing:.035em;margin:0}.mg-program-heading .mg-btn{margin:0;background:transparent;color:#0B223B;border:1px solid #b8c4cf;font-size:.75rem;padding:7px 8px}.mg-enc-date{font-size:1.16rem;font-weight:800;line-height:1.3;margin-bottom:9px}.mg-enc-detail{border-left:3px solid #aab8c5;padding-left:10px;margin:0 0 10px}.mg-enc-content{font-size:.94rem;font-weight:500;line-height:1.45}.mg-enc-detail p{font-size:.85rem;margin:5px 0 0}.mg-enc-actions{display:flex;align-items:stretch;gap:8px}.mg-materials{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:1;min-width:0}.mg-materials:empty{display:none}.mg-enc .mg-materials .mg-material{margin:0;padding:6px 8px;justify-content:center;text-align:center;font-size:.76rem}.mg-enc-actions>.mg-confirm{flex:1;min-width:0;margin:0;padding:8px;font-size:.82rem;line-height:1.35;white-space:normal}.mg-done .mg-enc-detail{border-color:#829e89}@media(max-width:380px){.mg-group > .mg-summary{grid-template-columns:3.6em minmax(0,1fr) auto;gap:8px}.mg-group-title{font-size:1.45rem}.mg-routine-overview{font-size:.75rem;gap:5px}.mg-routine-frequency{padding-left:5px}.mg-program-heading h3{font-size:1rem}.mg-program-heading .mg-btn{font-size:.7rem}.mg-enc-actions>.mg-confirm{font-size:.75rem}}@media(max-width:320px){.mg-routine:not(.mg-routine-editing){flex-wrap:wrap}.mg-enc-actions{flex-wrap:wrap}.mg-materials,.mg-enc-actions>.mg-confirm{flex-basis:100%}}
 .mg-note{margin:10px 0;background:#edf1f5;border:1px solid #cbd5df;border-radius:8px;padding:8px 10px;color:#0b223b}.mg-note>summary{cursor:pointer;font-size:.88rem;font-weight:600;overflow-wrap:anywhere}.mg-note-body{padding-top:8px}.mg-note-hint{font-size:.78rem;color:#536273}.mg-note-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}.mg-note textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:100px;padding:10px;border:1px solid #aab8c5;border-radius:6px;font:inherit;background:white;color:#0b223b}.mg-note .mg-btn{margin-top:6px}
+.mg-program-heading{flex-wrap:wrap}
+.mg-panel .mg-btn.mg-danger{background:#a6212e;color:white;border:1px solid #a6212e}
+.mg-panel .mg-btn.mg-danger:disabled{opacity:.5;cursor:default}
+.mg-panel .mg-delete{box-sizing:border-box;width:min(94vw,540px);max-height:88dvh;margin:auto;padding:18px;color:#0b223b;border:0;border-radius:16px;text-align:left}
+.mg-delete[open]{display:flex;flex-direction:column;gap:12px}
+.mg-delete::backdrop{background:#081e35a8}
+.mg-panel .mg-delete :is(h3,p){margin:0;line-height:1.35}
+.mg-delete-list{overflow:auto;overscroll-behavior:contain}
+.mg-delete-list label{display:flex;align-items:center;gap:12px;cursor:pointer;padding:12px 8px;border-bottom:1px solid #dce2e8;overflow-wrap:anywhere}
+.mg-delete-list label:has(:checked){background:#fff0ef}
+.mg-panel .mg-delete-list input[type=checkbox]{width:21px;height:21px;min-width:21px;margin:0;accent-color:#a6212e}
+.mg-delete-list label>span{display:grid;gap:3px}
+.mg-delete-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -1328,7 +1341,62 @@ async function mgBackground(){if(mgSyncing)return;mgSyncing=true;mgRender();try{
 window.addEventListener('storage',e=>{if(e.key===mgKey&&e.newValue!==mgToken){mgToken=e.newValue||'';mgData=null;mgVerified=false;mgEditing=null;mgOpen.clear();mgAdminOpen=false;location.reload();}});
 function mgRender(){mgRoot.classList.toggle('mg-authenticated',!!mgData);mgRoot.replaceChildren();mgEl('h2','Agenda dos meus microgrupos',mgRoot);const status=mgEl('p','',mgRoot,'mg-status');status.id='mg-status';status.setAttribute('role','status');if(mgSyncing){const indicator=mgEl('p','Atualizando sua agenda…',mgRoot,'mg-syncing');indicator.id='mg-sync';indicator.setAttribute('role','status');}if(!mgData){if(mgToken){mgBtn(mgRoot,'Carregar minha agenda',()=>mgRun(mgRefresh));mgBtn(mgRoot,'🫂 Trocar de pessoa',()=>mgRun(async()=>{await mgCall('encerrarSessao');mgStore('');mgEmail='';mgRender();}));return;}mgEl('p','Identifique-se para consultar seus encontros. A biblioteca continua disponível abaixo.',mgRoot);const email=mgEl('input',null,mgRoot);email.type='email';email.placeholder='Seu e-mail cadastrado';email.value=mgEmail;mgBtn(mgRoot,'Enviar código',()=>mgRun(async()=>{if(!email.checkValidity()||!email.value.trim())throw Error('Informe um e-mail válido.');mgEmail=email.value.trim();await mgCall('solicitarCodigo',{email:mgEmail});mgStatus('Se o e-mail estiver cadastrado, você receberá um código.');}));const code=mgEl('input',null,mgRoot);code.placeholder='Código de seis dígitos';code.inputMode='numeric';code.maxLength=6;code.autocomplete='one-time-code';mgBtn(mgRoot,'Entrar',()=>mgRun(async()=>{if(!mgEmail||!/^\d{6}$/.test(code.value.trim()))throw Error('Solicite e informe o código.');const j=await mgCall('validarCodigo',{email:mgEmail,codigo:code.value.trim()});mgStore(j.token);await mgRefresh();}));return;}
 mgEl('p','Olá, '+mgData.nome.split(' ')[0]+'! 👋 Você participa de '+mgData.grupos.filter(g=>g.pessoal!==false).length+' microgrupo(s).',mgRoot);mgBtn(mgRoot,'🫂 Trocar de pessoa',()=>mgRun(async()=>{await mgCall('encerrarSessao');mgStore('');mgData=null;mgEmail='';mgEditing=null;mgOpen.clear();mgAdminOpen=false;mgRender();}));mgBtn(mgRoot,'🔄 Atualizar agenda',()=>{if(mgSyncing)return;return mgRun(async()=>{if(mgEditing&&!confirm('Descartar alterações não salvas?'))return;mgEditing=null;await mgRefresh();});});
-const pessoais=mgData.grupos.filter(g=>g.pessoal!==false);const outros=mgData.grupos.filter(g=>g.pessoal===false);const renderGrupo=(g,parent)=>{const d=mgEl('details',null,parent,'mg-group');d.open=mgOpen.has(g.nome);d.ontoggle=()=>{if(d.open)mgOpen.add(g.nome);else mgOpen.delete(g.nome);};const next=g.encontros.find(e=>!e.realizado);const curso=mgData.cursos.find(c=>String(c.aba).trim()===String(g.cursoPrincipal??g.encontros[0]?.curso??'').trim());const summary=mgEl('summary',null,d,'mg-summary');const emblem=mgEl('img',null,summary,'mg-group-icon');emblem.src='https://cdn.pixabay.com/photo/2016/11/14/17/39/group-1824145_1280.png';emblem.alt='';const info=mgEl('div',null,summary,'mg-summary-info');mgEl('strong',g.nome,info,'mg-group-title');mgEl('span','👤 '+(g.papel||(g.podeEditar?'Discipulador':'Participante')),info,'mg-summary-line');mgEl('span','📖 '+(curso?.titulo||(g.encontros.length?'Curso programado':'Sem programação')),info,'mg-summary-line');if(next)mgEl('span','🗓️ '+mgDate(next.data)+mgHorario93(next),info,'mg-summary-line');mgEl('p','Participantes:',d,'mg-participants-title');const ul=mgEl('ul',null,d,'mg-members');g.participantes.forEach(n=>mgEl('li','✅ '+mgNome94(n),ul));mgRotina(d,g);const heading=mgEl('div',null,d,'mg-program-heading');mgEl('h3','Programação',heading);if(g.podeEditar&&mgVerified)mgBtn(heading,'⚙️ Editar programação',()=>{if(mgEditing&&!confirm('Descartar alterações não salvas?'))return;mgEditing=g.nome;mgRender();});if(mgEditing===g.nome){mgEditor(d,g);return;}if(!g.encontros.length)mgEl('p','Nenhum encontro programado.',d);for(const e of g.encontros)mgEncounter(d,g,e,false,e===next);if(g.historico.length){const h=mgEl('details',null,d);mgEl('summary','Histórico de programações',h);for(const e of g.historico)mgEncounter(h,g,e,true,false);}}; pessoais.forEach(g=>renderGrupo(g,mgRoot));if(mgData.mestre&&mgVerified){const admin=mgEl('details',null,mgRoot,'mg-admin');admin.open=mgAdminOpen||!pessoais.length;admin.ontoggle=()=>{mgAdminOpen=admin.open;};mgEl('summary','⚙️ Gerenciar outros Microgrupos',admin);outros.forEach(g=>renderGrupo(g,admin));}}
+const pessoais=mgData.grupos.filter(g=>g.pessoal!==false);const outros=mgData.grupos.filter(g=>g.pessoal===false);const renderGrupo=(g,parent)=>{const d=mgEl('details',null,parent,'mg-group');d.open=mgOpen.has(g.nome);d.ontoggle=()=>{if(d.open)mgOpen.add(g.nome);else mgOpen.delete(g.nome);};const next=g.encontros.find(e=>!e.realizado);const curso=mgData.cursos.find(c=>String(c.aba).trim()===String(g.cursoPrincipal??g.encontros[0]?.curso??'').trim());const summary=mgEl('summary',null,d,'mg-summary');const emblem=mgEl('img',null,summary,'mg-group-icon');emblem.src='https://cdn.pixabay.com/photo/2016/11/14/17/39/group-1824145_1280.png';emblem.alt='';const info=mgEl('div',null,summary,'mg-summary-info');mgEl('strong',g.nome,info,'mg-group-title');mgEl('span','👤 '+(g.papel||(g.podeEditar?'Discipulador':'Participante')),info,'mg-summary-line');mgEl('span','📖 '+(curso?.titulo||(g.encontros.length?'Curso programado':'Sem programação')),info,'mg-summary-line');if(next)mgEl('span','🗓️ '+mgDate(next.data)+mgHorario93(next),info,'mg-summary-line');mgEl('p','Participantes:',d,'mg-participants-title');const ul=mgEl('ul',null,d,'mg-members');g.participantes.forEach(n=>mgEl('li','✅ '+mgNome94(n),ul));mgRotina(d,g);const heading=mgEl('div',null,d,'mg-program-heading');mgEl('h3','Programação',heading);if(g.podeEditar&&mgVerified)mgBtn(heading,'⚙️ Editar programação',()=>{if(mgEditing&&!confirm('Descartar alterações não salvas?'))return;mgEditing=g.nome;mgRender();});if(!mgEditing && mgVerified && g.podeEditar && g.exclusaoEmLote && g.encontros.some(e=>e.id&&!e.realizado&&!e.arquivado)){
+  mgBtn(heading,'Excluir estudos',()=>mgExcluirEstudos(g)).classList.add('mg-danger');
+}
+if(mgEditing===g.nome){mgEditor(d,g);return;}if(!g.encontros.length)mgEl('p','Nenhum encontro programado.',d);for(const e of g.encontros)mgEncounter(d,g,e,false,e===next);if(g.historico.length){const h=mgEl('details',null,d);mgEl('summary','Histórico de programações',h);for(const e of g.historico)mgEncounter(h,g,e,true,false);}}; pessoais.forEach(g=>renderGrupo(g,mgRoot));if(mgData.mestre&&mgVerified){const admin=mgEl('details',null,mgRoot,'mg-admin');admin.open=mgAdminOpen||!pessoais.length;admin.ontoggle=()=>{mgAdminOpen=admin.open;};mgEl('summary','⚙️ Gerenciar outros Microgrupos',admin);outros.forEach(g=>renderGrupo(g,admin));}}
+function mgExcluirEstudos(g){
+  if(mgBusy || !mgVerified || !g.podeEditar || !g.exclusaoEmLote || mgEditing)return;
+  const pendentes=g.encontros.filter(e=>e.id && !e.realizado && !e.arquivado);
+  if(!pendentes.length)return;
+  const modal=mgEl('dialog',null,mgRoot,'mg-delete');
+  modal.setAttribute('aria-labelledby','mg-delete-title');
+  modal.onclose=()=>modal.remove();
+  mgEl('h3','Excluir estudos · '+g.nome,modal).id='mg-delete-title';
+  mgEl('p','Selecione os encontros pendentes que deseja retirar da programação. Eles ficarão no histórico. O conteúdo original e as demais datas serão mantidos.',modal);
+  const list=mgEl('div',null,modal,'mg-delete-list');
+  const selected=new Set();
+  for(const e of pendentes){
+    const row=mgEl('label',null,list);
+    const check=mgEl('input',null,row);
+    check.type='checkbox';
+    const info=mgEl('span',null,row);
+    mgEl('strong',mgDate(e.data)+mgHorario93(e),info);
+    mgEl('span',e.titulo,info);
+    mgEl('small',mgNome94(e.facilitador),info);
+    check.onchange=()=>{
+      if(check.checked)selected.add(e.id);else selected.delete(e.id);
+      remove.disabled=!selected.size;
+      remove.textContent='Excluir selecionados ('+selected.size+')';
+    };
+  }
+  const footer=mgEl('div',null,modal,'mg-delete-actions');
+  mgBtn(footer,'Cancelar',()=>modal.close());
+  const remove=mgBtn(footer,'Excluir selecionados (0)',()=>{
+    if(!selected.size || mgBusy || !mgVerified || !g.podeEditar || !mgData.grupos.includes(g))return;
+    const items=pendentes.filter(e=>selected.has(e.id));
+    const resumo=items.map(e=>'• '+mgDate(e.data)+' — '+e.titulo).join('\n');
+    const count=items.length===1?'1 encontro':items.length+' encontros';
+    if(!confirm('Excluir '+count+' da programação de '+g.nome+'?\n\n'+resumo+'\n\nOs estudos continuarão disponíveis na biblioteca.'))return;
+    modal.close();
+    mgRun(async()=>{
+      const result=await mgCall('excluirEncontros',{microgrupo:g.nome,versao:g.versao,ids:[...selected]});
+      mgClearCache();
+      mgOpen.add(g.nome);
+      mgVerified=false;
+      mgData=null;
+      mgRender();
+      try{await mgRefresh();}
+      catch(err){throw Error('Exclusão salva. Recarregue a agenda para ver a programação atualizada. '+err.message);}
+      if(result.excluidos!==selected.size || mgData.grupos.find(x=>x.nome===g.nome)?.encontros.some(e=>selected.has(e.id)))
+        throw Error('Não foi possível verificar a exclusão. Atualize a agenda.');
+      mgStatus('Programação de '+g.nome+' atualizada.');
+    },'Excluindo estudos…');
+  });
+  remove.disabled=true;
+  remove.classList.add('mg-danger');
+  modal.showModal();
+}
 function mgDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)?v.split('-').reverse().join('/'):v;}
 function mgLink(p,label,url){try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))return;const a=mgEl('a',null,p,'mg-material');const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',label==='Guia de estudo'?'M5 2h9l5 5v15H5z M14 2v6h5 M8 12h8 M8 16h8':'M5 3l16 9L5 21z');path.setAttribute('fill',label==='Guia de estudo'?'none':'currentColor');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linejoin','round');icon.append(path);a.append(document.createTextNode((label==='Guia de estudo'?'📄 ':'▶️ ')+label));a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}catch(e){}}
 function mgHorario93(e){return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(e.horario||''))?' · '+e.horario:' · Horário a definir';}

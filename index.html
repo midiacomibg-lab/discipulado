@@ -833,6 +833,36 @@
 .mg-attend fieldset label{display:flex;gap:12px;align-items:center;border-top:1px solid #dce2e8;min-height:46px;cursor:pointer}
 .mg-panel .mg-attend input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:#143859}
 .mg-panel .mg-calendar-link{background:#eff4f8;color:#0b3856;padding:12px;font-weight:600;font-size:.92rem}
+
+/* Acompanhamento mensal */
+#mg-dash{margin:18px 0 36px}
+#mg-dash h2{color:var(--navy);margin-bottom:4px}
+.mgd-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:16px 0}
+.mgd-tools label{font-size:.78rem;font-weight:700;color:var(--mid-gray)}
+.mgd-tools select{display:block;min-width:150px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font:inherit;color:var(--navy);background:white}
+.mgd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:16px 0}
+.mgd-kpi{background:#f5f7fa;border:1px solid #e2e8f0;border-radius:11px;padding:11px;color:var(--navy);text-align:left}
+.mgd-kpi strong{display:block;font-size:1.45rem;line-height:1.3}
+.mgd-kpi span{font-size:.8rem}
+.mgd-list{display:grid;gap:8px;margin:12px 0}
+.mgd-group{border:1px solid var(--border);border-left:5px solid #9ca3af;border-radius:11px;padding:12px;background:white}
+.mgd-group[data-status=em_dia],.mgd-kpi[data-status=em_dia]{border-left:5px solid #2f855a}
+.mgd-group[data-status=sem_registro],.mgd-kpi[data-status=sem_registro]{border-left:5px solid #c24145}
+.mgd-group[data-status=atencao],.mgd-kpi[data-status=atencao]{border-left:5px solid #c89521}
+.mgd-group[data-status=recorrente],.mgd-kpi[data-status=recorrente]{border-left:5px solid #d16b35}
+.mgd-heading{display:flex;justify-content:space-between;gap:9px;align-items:center;flex-wrap:wrap}
+.mgd-heading strong{font-size:1rem;color:var(--navy)}
+.mgd-badge{font-size:.73rem;font-weight:700;background:#eef2f6;border-radius:999px;padding:4px 9px}
+.mgd-note{font-size:.82rem;color:#596670;margin:7px 0}
+.mgd-bar{height:8px;border-radius:10px;background:#e5ebef;margin:8px 0;overflow:hidden}
+.mgd-bar i{display:block;height:100%;background:#2f855a;border-radius:10px}
+.mgd-group[data-status=sem_registro] .mgd-bar i{background:#c24145}
+.mgd-group[data-status=atencao] .mgd-bar i,.mgd-group[data-status=recorrente] .mgd-bar i{background:#c89521}
+.mgd-sub{font-size:.86rem;color:var(--mid-gray)}
+.mgd-count{font-size:1.08rem;font-weight:750;color:var(--navy)}
+.mgd-summary{width:100%;min-height:180px;padding:12px;border:1px solid var(--border);font:inherit;resize:vertical}
+@media(max-width:540px){.mgd-tools{gap:6px}.mgd-tools select{min-width:120px}.mgd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.central-menu a{font-size:.78rem;padding:9px 8px}.mgd-group{padding:10px}}
+
 </style>
 </head>
 <body>
@@ -873,8 +903,10 @@
 <nav class="central-menu" aria-label="Seções da Central">
   <a href="#grupos" id="link-grupos" aria-current="page">Meus microgrupos</a>
   <a href="#cursos" id="link-cursos">Todos os cursos</a>
+  <a href="#acompanhamento" id="link-acompanhamento">Acompanhamento</a>
 </nav>
 <section id="mg-root" class="mg-panel"></section>
+<section id="mg-dash" class="mg-panel hidden" aria-label="Acompanhamento mensal"></section>
     <div id="biblioteca" class="hidden">
     <!-- ESTADO DE CARREGAMENTO (SÓ APARECE SE NÃO HOUVER CACHE LOCAL) -->
     <div id="loading-box" class="state-box">
@@ -1352,14 +1384,16 @@
 
     let iniciouCursos=false;
     function mudarArea(){
-      const cursos=location.hash==='#cursos';
+      const cursos=location.hash==='#cursos', dash=location.hash==='#acompanhamento';
       document.getElementById('biblioteca').classList.toggle('hidden',!cursos);
-      document.getElementById('mg-root').classList.toggle('hidden',cursos);
-      for(const area of ['grupos','cursos']){
+      document.getElementById('mg-root').classList.toggle('hidden',cursos||dash);
+      document.getElementById('mg-dash').classList.toggle('hidden',!dash);
+      for(const area of ['grupos','cursos','acompanhamento']){
         const link=document.getElementById('link-'+area);
-        if((area==='cursos')===cursos)link.setAttribute('aria-current','page');
+        if(area===(cursos?'cursos':dash?'acompanhamento':'grupos'))link.setAttribute('aria-current','page');
         else link.removeAttribute('aria-current');
       }
+      if(dash)mgDashRender();else mgDashClear();
       if(cursos&&!iniciouCursos){iniciouCursos=true;inicializarPlataforma();}
       if(!cursos&&telaAtual==='curso')voltarParaHome();
       if(!cursos)mgAtualizarProximos();
@@ -1392,7 +1426,7 @@ function mgBtn(parent,text,fn){const b=mgEl('button',text,parent,'mg-btn');b.typ
 function mgStatus(t){document.getElementById('mg-status').textContent=t;}
 async function mgCall(acao,d={}){const r=await fetch(MG_API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({acao,token:mgToken,...d})});const j=await r.json();if(!j.ok)throw Error(j.erro||'Não foi possível concluir.');return j;}
 async function mgRun(fn,message='Aguarde, estamos carregando as informações…'){if(mgBusy)return;mgBusy=true;mgRoot.setAttribute('aria-busy','true');mgStatus('');const overlay=mgEl('div',null,document.body,'mg-wait');overlay.setAttribute('role','status');const panel=mgEl('div',null,overlay);mgEl('div',null,panel,'mg-spin');mgEl('strong',message,panel);try{await fn();}catch(e){mgStatus(e.message||'Falha de comunicação. Tente novamente.');alert(e.message||'Falha de comunicação. Tente novamente.');}finally{overlay.remove();mgBusy=false;mgRoot.removeAttribute('aria-busy');}}
-function mgStore(t){if(t!==mgToken||!t){mgClearCache();mgVerified=false;}mgToken=t;try{if(t)localStorage.setItem(mgKey,t);else localStorage.removeItem(mgKey);}catch(e){}}
+function mgStore(t){if(t!==mgToken||!t){mgClearCache();mgVerified=false;mgDashClear();}mgToken=t;try{if(t)localStorage.setItem(mgKey,t);else localStorage.removeItem(mgKey);}catch(e){}}
 async function mgRefresh(){const token=mgToken;try{const data=await mgCall('consultarAgenda');if(token!==mgToken)return;for(const g of data.grupos){for(const e of [...g.encontros,...g.historico]){e.curso=String(e.curso??'');e.conteudo=String(e.conteudo??'');}}mgData=data;mgVerified=true;mgSaveCache();mgRender();}catch(e){if(token!==mgToken)return;if(/Sessão inválida|Identificação indisponível|Autenticação necessária|Nome duplicado/.test(e.message)){mgStore('');mgData=null;mgOpen.clear();mgAdminOpen=false;mgEditing=null;mgRender();}throw e;}}
 async function mgBackground(){if(mgSyncing)return;mgSyncing=true;mgRender();try{await mgRefresh();}catch(e){mgStatus(mgData?'Agenda salva neste navegador. Não foi possível atualizar. Tente novamente.':e.message);}finally{mgSyncing=false;const indicator=document.getElementById('mg-sync');if(indicator)indicator.remove();}}
 window.addEventListener('storage',e=>{if(e.key===mgKey&&e.newValue!==mgToken){mgToken=e.newValue||'';mgData=null;mgVerified=false;mgEditing=null;mgOpen.clear();mgAdminOpen=false;location.reload();}});
@@ -1492,7 +1526,7 @@ function mgDistribuir(lista,g){
     aula.facilitador=aula.conteudo==='ASSESSORIA'?g.lider:g.participantes[i++%g.participantes.length];
   }
 }
-function mgRender(){mgRoot.classList.toggle('mg-authenticated',!!mgData);mgRoot.replaceChildren();mgEl('h2',mgData?'Próximos encontros':mgToken?'Minha agenda':'Seja bem-vindo!',mgRoot);const status=mgEl('p','',mgRoot,'mg-status');status.id='mg-status';status.setAttribute('role','status');if(mgSyncing){const indicator=mgEl('p','Atualizando sua agenda…',mgRoot,'mg-syncing');indicator.id='mg-sync';indicator.setAttribute('role','status');}if(!mgData){if(mgToken){mgBtn(mgRoot,'Carregar minha agenda',()=>mgRun(mgRefresh));mgBtn(mgRoot,'🫂 Trocar de pessoa',()=>mgRun(async()=>{await mgCall('encerrarSessao');mgStore('');mgEmail='';mgRender();}));return;}mgEntrada();return;}
+function mgRender(){if(location.hash==='#acompanhamento')mgDashRender();mgRoot.classList.toggle('mg-authenticated',!!mgData);mgRoot.replaceChildren();mgEl('h2',mgData?'Próximos encontros':mgToken?'Minha agenda':'Seja bem-vindo!',mgRoot);const status=mgEl('p','',mgRoot,'mg-status');status.id='mg-status';status.setAttribute('role','status');if(mgSyncing){const indicator=mgEl('p','Atualizando sua agenda…',mgRoot,'mg-syncing');indicator.id='mg-sync';indicator.setAttribute('role','status');}if(!mgData){if(mgToken){mgBtn(mgRoot,'Carregar minha agenda',()=>mgRun(mgRefresh));mgBtn(mgRoot,'🫂 Trocar de pessoa',()=>mgRun(async()=>{await mgCall('encerrarSessao');mgStore('');mgEmail='';mgRender();}));return;}mgEntrada();return;}
 const proximos=mgEl('div',null,mgRoot);proximos.id='mg-futuros';mgProximos(proximos,mgFuturos(mgData.grupos));
 mgEl('h2','Meus microgrupos',mgRoot,'mg-section');
 mgEl('p','Olá, '+mgData.nome.split(' ')[0]+'! Abra um grupo para ver a programação completa.',mgRoot);mgBtn(mgRoot,'🫂 Trocar de pessoa',()=>mgRun(async()=>{await mgCall('encerrarSessao');mgStore('');mgData=null;mgEmail='';mgEditing=null;mgOpen.clear();mgAdminOpen=false;mgRender();}));mgBtn(mgRoot,'🔄 Atualizar agenda',()=>{if(mgSyncing)return;return mgRun(async()=>{if(mgEditing&&!confirm('Descartar alterações não salvas?'))return;mgEditing=null;await mgRefresh();});});
@@ -1642,6 +1676,31 @@ function mgPadrao(s,r){if(!r)return false;const d=new Date(s+'T12:00:00Z');if(d.
 function mgProxima(s,r){for(let i=0;i<60;i++){if(mgPadrao(s,r))return s;s=mgDiaMais(s,1);}return '';}
 function mgRotina(p,g){const r=g.rotina;const box=mgEl('div',null,p,'mg-enc mg-routine');const overview=mgEl('div',null,box,'mg-routine-overview');const when=mgEl('div',null,overview,'mg-routine-when');mgEl('span',r?'🗓️ '+mgDias[r.dia]:'Rotina não definida',when);if(r){mgEl('span','🕒 '+r.horario,when);mgEl('span',({7:'Semanal',14:'A cada duas semanas',13:'1º e 3º do mês',24:'2º e 4º do mês'}[r.modalidade]||'Quinzenal'),overview,'mg-routine-frequency');}if(!g.podeEditar||!mgVerified)return;mgBtn(box,'⚙️ Editar',()=>{if(mgEditing){alert('Salve ou cancele a edição da programação primeiro.');return;}box.replaceChildren();box.classList.add('mg-routine-editing');mgEl('p','Dia habitual',box);const dia=mgSelect(box,mgDias.map((x,i)=>[String(i),x]),String(r?.dia??0));mgEl('p','Horário habitual',box);const hora=mgEl('input',null,box);hora.type='time';hora.value=r?.horario||'';mgEl('p','Frequência',box);const f=mgSelect(box,[['semanal','Semanal'],['quinzenal','Quinzenal']],r?.frequencia||'quinzenal');const extra=mgEl('div',null,box);const modo=mgSelect(extra,[['14','A cada duas semanas (14 dias)'],['13','Primeira e terceira ocorrência do dia no mês'],['24','Segunda e quarta ocorrência do dia no mês']],r?.modalidade==='7'?'14':r?.modalidade||'14');const update=()=>{extra.hidden=f.value==='semanal';};f.onchange=modo.onchange=update;update();mgEl('p','Duração: 1h30',box);mgEl('p','Alterar a rotina não modifica a programação existente.',box);mgBtn(box,'Cancelar',mgRender);mgBtn(box,'Salvar rotina',()=>mgRun(async()=>{await mgCall('salvarRotina',{microgrupo:g.nome,rotina:{dia:Number(dia.value),horario:hora.value,frequencia:f.value,modalidade:modo.value,duracao:90}});await mgRefresh();}));});}
 function mgCalendario(p,input,r){if(!r)return;const panel=mgEl('div',null,p);panel.hidden=true;const trigger=mgBtn(p,'📅 Ver calendário sugerido',()=>{if(input.disabled)return;panel.hidden=!panel.hidden;if(!panel.hidden){base=input.value||mgHoje();draw();}});let base=input.value||mgHoje();function draw(){panel.replaceChildren();const d=new Date(base+'T12:00:00Z'),y=d.getUTCFullYear(),m=d.getUTCMonth();const nav=mgEl('div',null,panel,'mg-cal-nav');mgBtn(nav,'‹',()=>{base=new Date(Date.UTC(y,m-1,1)).toISOString().slice(0,10);draw();});mgEl('strong',new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(d),nav);mgBtn(nav,'›',()=>{base=new Date(Date.UTC(y,m+1,1)).toISOString().slice(0,10);draw();});const grid=mgEl('div',null,panel,'mg-cal-grid');for(const x of ['D','S','T','Q','Q','S','S'])mgEl('span',x,grid);for(let i=0;i<new Date(Date.UTC(y,m,1)).getUTCDay();i++)mgEl('span','',grid);for(let i=1;i<=new Date(Date.UTC(y,m+1,0)).getUTCDate();i++){const k=new Date(Date.UTC(y,m,i)).toISOString().slice(0,10);const b=mgBtn(grid,String(i),()=>{input.value=k;panel.hidden=true;});b.className='mg-cal-day'+(mgPadrao(k,r)?' mg-cal-suggest':'')+(input.value===k?' mg-cal-selected':'');}}}
+
+
+let mgDashSequence=0,mgDashMonth='',mgDashFilter='todos';
+const mgDashLabels={em_dia:'Em dia',atencao:'Pode melhorar',recorrente:'Atenção recorrente',sem_registro:'Sem encontro registrado',em_andamento:'Em acompanhamento'};
+function mgDashClear(){mgDashSequence++;const root=document.getElementById('mg-dash');if(root)root.replaceChildren();}
+function mgDashMes(m){return new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-15T12:00:00Z'));}
+function mgDashText(d){const t=d.totais,out=['Acompanhamento do discipulado | '+mgDashMes(d.mes),'Grupos no escopo: '+t.grupos+' | Encontros com presença confirmada: '+t.encontros,'Em dia: '+t.em_dia+' | Pode melhorar: '+t.atencao+' | Atenção recorrente: '+t.recorrente+' | Sem encontro registrado: '+t.sem_registro+' | Em acompanhamento: '+t.em_andamento];if(d.aberto||d.piloto)out.push('Período parcial: não classificar ausência de registros como inatividade.');out.push('');for(const g of d.grupos){out.push(g.grupo+' | '+g.lider+' | '+g.encontros+'/'+g.meta+' | '+mgDashLabels[g.status]+(g.metaProvisoria?' | Meta provisória':'')+(g.anterior!==null?' | Anterior: '+g.anterior:'')+(g.legado?' | '+g.legado+' sem presença registrada':'')+(g.pendentes?' | '+g.pendentes+' data(s) pendente(s)':''));}out.push('','Indicadores de registros, não uma avaliação do cuidado pastoral. Cadastro e rotina atuais; confirme ausências e situações de pausa.');return out.join('\n');}
+function mgDashRender(){
+    mgDashClear();const root=document.getElementById('mg-dash');if(!root||location.hash!=='#acompanhamento')return;
+    mgEl('h2','Acompanhamento do discipulado',root);
+    mgEl('p','Constância dos encontros confirmados, mês a mês.',root,'mgd-sub');
+    if(!mgToken){mgEl('p','Entre com seu e-mail para consultar somente os grupos autorizados.',root,'mgd-note');const link=mgEl('a','Entrar em meus microgrupos',root,'mg-btn');link.href='#grupos';return;}
+    const now=mgHoje().slice(0,7);if(!mgDashMonth||mgDashMonth>now)mgDashMonth=now;const tools=mgEl('div',null,root,'mgd-tools');const monthLabel=mgEl('label','Mês',tools);const month=mgEl('select',null,monthLabel);month.setAttribute('aria-label','Selecionar mês');
+    for(let dt=new Date(now+'-15T12:00:00Z');dt.toISOString().slice(0,7)>='2026-12';dt.setUTCMonth(dt.getUTCMonth()-1)){const m=dt.toISOString().slice(0,7),o=mgEl('option',mgDashMes(m),month);o.value=m;}
+    month.value=mgDashMonth;const filterLabel=mgEl('label','Situação',tools),filter=mgEl('select',null,filterLabel);filter.setAttribute('aria-label','Filtrar situação');for(const [k,v] of [['todos','Todas'],...Object.entries(mgDashLabels)]){const o=mgEl('option',v,filter);o.value=k;}filter.value=mgDashFilter;
+    const refresh=mgBtn(tools,'Atualizar',()=>fetchData());const scope=mgEl('p','',root,'mgd-note'),kpis=mgEl('div',null,root,'mgd-kpis'),status=mgEl('p','',root,'mgd-note');status.setAttribute('role','status');const list=mgEl('div',null,root,'mgd-list');const exportBox=mgEl('div',null,root);mgEl('p','Metas mensais: 2 quinzenais, 4 semanais; sem frequência cadastrada, meta provisória de 2. Reincidência após dois meses encerrados abaixo da meta. A contagem é por data efetivamente confirmada com presença, incluindo histórico arquivado.',root,'mgd-note');let data=null;
+    const draw=()=>{list.replaceChildren();if(!data)return;const shown=data.grupos.filter(g=>mgDashFilter==='todos'||g.status===mgDashFilter);if(!shown.length)mgEl('p','Nenhum grupo nesta seleção.',list,'mgd-note');
+    for(const g of shown){const box=mgEl('article',null,list,'mgd-group');box.dataset.status=g.status;const row=mgEl('div',null,box,'mgd-heading');mgEl('strong',g.grupo+' • '+g.lider,row);mgEl('span',mgDashLabels[g.status]||'A verificar',row,'mgd-badge');mgEl('p',g.escopo+' • '+g.frequencia+(g.metaProvisoria?' • Meta provisória':''),box,'mgd-sub');mgEl('p',g.encontros+' / '+g.meta+' encontros confirmados',box,'mgd-count');const bar=mgEl('div',null,box,'mgd-bar');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(g.meta));bar.setAttribute('aria-valuenow',String(Math.min(g.encontros,g.meta)));const fill=mgEl('i',null,bar);fill.style.width=Math.min(100,Math.round(g.encontros/g.meta*100))+'%';if(g.anterior!==null)mgEl('p','Mês anterior: '+g.anterior+' encontro(s) confirmado(s)',box,'mgd-note');if(g.datas.length)mgEl('p','Datas: '+g.datas.map(mgDate).join(' · '),box,'mgd-note');if(g.pendentes||g.legado)mgEl('p',[g.legado?g.legado+' encontro(s) realizado(s) sem presença registrada':'',g.pendentes?g.pendentes+' data(s) pendente(s) de confirmação':''].filter(Boolean).join(' • '),box,'mgd-note');}};
+    async function fetchData(){const seq=++mgDashSequence,token=mgToken;data=null;kpis.replaceChildren();list.replaceChildren();exportBox.replaceChildren();scope.textContent='';status.textContent='Consultando registros…';refresh.disabled=true;
+    try{const d=await mgCall('acompanharMG',{mes:mgDashMonth});if(seq!==mgDashSequence||token!==mgToken||!root.isConnected||location.hash!=='#acompanhamento')return;if(!Array.isArray(d.grupos)||!d.totais)throw Error('Resposta inválida.');data=d;scope.textContent=d.geral?'Visão geral da igreja • acompanhamento somente leitura':'Seus grupos e os grupos liderados por seus discípulos diretos, quando houver.';status.textContent=d.piloto?'Dezembro de 2026: implantação do registro de presenças, sem alertas retroativos.':d.aberto?'Mês em andamento: metas ainda podem ser atingidas.':'Mês encerrado: ausência de registro pede verificação, não prova que o grupo não se reuniu.';
+    for(const [key,label] of [['grupos','Grupos'],['encontros','Encontros'],...Object.entries(mgDashLabels)]){const b=mgEl('div',null,kpis,'mgd-kpi');b.dataset.status=key;mgEl('strong',String(d.totais[key]??0),b);mgEl('span',label,b);}draw();
+    mgBtn(exportBox,'Copiar resumo para Google Docs',async()=>{const txt=mgDashText(d);try{await navigator.clipboard.writeText(txt);status.textContent='Resumo copiado. Cole no documento de acompanhamento pastoral.';}catch(e){const ta=mgEl('textarea',null,exportBox,'mgd-summary');ta.value=txt;ta.readOnly=true;ta.select();status.textContent='Selecione e copie o resumo exibido.';}});
+    }catch(e){if(seq!==mgDashSequence||token!==mgToken)return;status.textContent=/Sessão inválida|Autenticação necessária|Identificação indisponível/.test(e.message)?'Entre novamente para acessar o acompanhamento.':'O acompanhamento não está disponível agora. Tente atualizar mais tarde.';}finally{if(seq===mgDashSequence)refresh.disabled=false;}}
+    month.onchange=()=>{mgDashMonth=month.value;fetchData();};filter.onchange=()=>{mgDashFilter=filter.value;draw();};fetchData();
+}
 
 mgData=mgLoadCache();mgRender();if(mgToken){if(mgData)mgBackground();else mgRun(mgRefresh);}
 
